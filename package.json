@@ -1,8 +1,11 @@
 {
-  "name": "swagger-mcp",
+  "name": "@iflow-mcp/swagger-mcp",
   "version": "1.0.0",
   "description": "Server that ingests and serves Swagger/OpenAPI specifications",
   "main": "dist/server.js",
+  "bin": {
+    "swagger-mcp": "dist/server.js"
+  },
   "scripts": {
     "start": "node dist/server.js",
     "dev": "NODE_OPTIONS='--loader ts-node/esm' ts-node src/server.ts",

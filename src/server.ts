@@ -1,8 +1,10 @@
+#!/usr/bin/env node
 import express, { Request, Response, Router } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { SwaggerMcpServer } from './mcp-server';
 import { loadConfig } from './config';
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 // Load environment variables
 dotenv.config();
@@ -61,6 +63,9 @@ app.get('/sse', handleSSE);
 app.post('/messages', handleMessage);
 app.get('/health', handleHealth);
 
+// Check if running in stdio mode
+const isStdioMode = process.argv.includes('--stdio');
+
 // Initialize server
 async function initializeServer() {
   try {
@@ -85,13 +90,20 @@ async function initializeServer() {
     await mcpServer.loadSwaggerSpec(config.swagger.url);
     console.debug('Swagger specification loaded successfully');
     
-    // Start the server
-    app.listen(config.server.port, config.server.host, () => {
-      console.log('Server initialization complete');
-      console.log(`Server is running on http://${config.server.host}:${config.server.port}`);
-      console.log('Swagger specification loaded from:', config.swagger.url);
-      console.log('API Base URL:', config.swagger.apiBaseUrl);
-    });
+    if (isStdioMode) {
+      // Run in stdio mode for MCP
+      console.log('Running in stdio mode...');
+      const transport = new StdioServerTransport();
+      await mcpServer.getServer().connect(transport);
+    } else {
+      // Start the HTTP server
+      app.listen(config.server.port, config.server.host, () => {
+        console.log('Server initialization complete');
+        console.log(`Server is running on http://${config.server.host}:${config.server.port}`);
+        console.log('Swagger specification loaded from:', config.swagger.url);
+        console.log('API Base URL:', config.swagger.apiBaseUrl);
+      });
+    }
   } catch (error) {
     console.error('Failed to initialize server:', error);
     process.exit(1);
